@@ -2,7 +2,7 @@
 @font-face{font-family:Archivo;src:url(archivo-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF}
 :root{color-scheme:light dark;
   --bg:light-dark(#f4f3ef,#0c0d0e);--ink:light-dark(#141414,#f1efe9);--mute:light-dark(#66645e,#98968f);
-  --line:light-dark(#d5d3cb,#2a2b2d);--accent:light-dark(#d92c12,#ff4a30);--field:light-dark(#141414,#f1efe9);--on:light-dark(#fff,#0c0d0e);
+  --line:light-dark(#d5d3cb,#2a2b2d);--accent:light-dark(#0b5fd0,#4fa8ff);--field:light-dark(#141414,#f1efe9);--on:light-dark(#fff,#0c0d0e);
   --gut:max(16px,env(safe-area-inset-left,0px))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;margin:0}
