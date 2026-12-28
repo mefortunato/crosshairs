@@ -1,0 +1,14 @@
+{
+  "name": "crosshairs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A daily game: name something that lands on the target.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "data": "python3 tools/fetch.py && python3 tools/build.py && node tools/targets.mjs",
+    "check": "node tools/check-range.mjs"
+  }
+}

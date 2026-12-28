@@ -1,0 +1,71 @@
+{
+ "date": "2026-12-28",
+ "domains": {
+  "films": {
+   "gross below $1,000": 15,
+   "conflicting gross": 2,
+   "budget below $1,000": 95,
+   "budget implausible": 124,
+   "conflicting budget": 12,
+   "implausible runtime": 22,
+   "conflicting runtime": 31,
+   "gross ignored: still in or near release": 37,
+   "no Latin-script name": 2,
+   "bad or future year": 13,
+   "indistinguishable duplicate": 14,
+   "KEPT": 21299
+  },
+  "people": {
+   "name kept, no figure: dates disputed or only roughly known": 688,
+   "no Latin-script name": 6,
+   "implausible age": 4,
+   "indistinguishable duplicate": 1,
+   "KEPT": 13383
+  },
+  "tv": {
+   "no usable episode count": 2,
+   "conflicting episode counts": 13,
+   "bad or future year": 2,
+   "no Latin-script name": 9,
+   "indistinguishable duplicate": 61,
+   "KEPT": 11579
+  },
+  "books": {
+   "name kept, no figure: author birth year unknown or disputed": 481,
+   "name kept, no figure: several authors": 565,
+   "name kept, no figure: published after the author died": 612,
+   "implausible author age": 17,
+   "no Latin-script name": 51,
+   "bad year": 5,
+   "indistinguishable duplicate": 14,
+   "KEPT": 10725
+  },
+  "companies": {
+   "not a company": 4758,
+   "name kept, no figure: headcount undated": 1375,
+   "name kept, no figure: headcount older than 2016": 424,
+   "name kept, no figure: founding year unknown or disputed": 2,
+   "KEPT": 3732
+  },
+  "buildings": {
+   "name kept, no figure: no opening or completion year": 607,
+   "name kept, no figure: conflicting heights": 77,
+   "implausible height": 73,
+   "name kept, no figure: conflicting years": 23,
+   "not finished": 1,
+   "no height in metres or feet": 229,
+   "no Latin-script name": 17,
+   "indistinguishable duplicate": 2,
+   "KEPT": 4780
+  },
+  "cities": {
+   "section of a city, or no longer inhabited": 2469,
+   "population under 15,000": 45,
+   "indistinguishable duplicate": 169,
+   "KEPT": 31635
+  },
+  "countries": {
+   "KEPT": 217
+  }
+ }
+}

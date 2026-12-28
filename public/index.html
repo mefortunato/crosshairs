@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crosshairs</title>
+<meta name="claude:search" content="A daily guessing game played on charts. Each day sets five targets on charts with different axes, such as release year and running time, and the player names a film, country, city or person that lands as close as possible. Spare, typographic look with thin lines and one red accent.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
+<meta name="description" content="Five charts a day. Name something that lands on the target.">
+<meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0d0e" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" data-screen="home">
+  <header>
+    <button id="home" class="mark" aria-label="Crosshairs, home">Crosshairs</button>
+    <ol id="progress" aria-label="Today’s scores"></ol>
+    <span id="modeLabel"></span>
+    <button id="help" class="round" aria-label="How to play">?</button>
+  </header>
+
+  <main id="homeScreen">
+    <div class="intro">
+      <h1>Crosshairs</h1>
+      <p class="lede">Five charts a day. Name something that lands on the target.</p>
+    </div>
+    <div class="demo"><canvas id="demo" role="img" aria-label="Example: a chart of countries by income and life expectancy, with answers landing near a target"></canvas></div>
+    <p id="demoLine" aria-hidden="true"></p>
+    <div class="actions">
+      <button id="play" class="primary">Play</button>
+      <div class="pair"><button id="toPractice">Practice</button><button id="toStats">Your record</button></div>
+    </div>
+    <p class="fine"><span id="today"></span> <button id="toAbout" class="link">About the data</button></p>
+  </main>
+
+  <main id="playScreen">
+    <section id="prompt" aria-live="off">
+      <h2 id="ask" tabindex="-1"></h2>
+      <dl><div><dt id="xl"></dt><dd id="xv"></dd></div><div><dt id="yl"></dt><dd id="yv"></dd></div></dl>
+    </section>
+    <section id="verdict" tabindex="-1" hidden></section>
+    <div id="chartBox"><canvas id="chart" role="img"></canvas></div>
+    <div id="tools" hidden><p id="inspect"></p><button id="zoom" aria-pressed="false">Zoom in</button></div>
+    <section id="answers" hidden></section>
+    <div id="assist" aria-live="polite"></div>
+    <form id="form" autocomplete="off">
+      <label for="guess" class="sr" id="guessLabel">Your answer</label>
+      <input id="guess" name="answer-text" type="text" enterkeyhint="go" autocapitalize="words" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="90">
+      <button id="plot" class="primary" type="submit">Plot</button>
+    </form>
+    <div id="nextBar" hidden><button id="next" class="primary"></button></div>
+  </main>
+
+  <main id="resultScreen">
+    <p class="kicker" id="resNo"></p>
+    <h1 id="total" tabindex="-1"></h1>
+    <p id="resLine"></p>
+    <ol id="rows"></ol>
+    <div class="actions"><button id="share" class="primary">Share result</button>
+      <div class="pair"><button id="resPractice">Practice</button><button id="resStats">Your record</button></div></div>
+    <p class="fine" id="countdown"></p>
+  </main>
+
+  <main id="practiceScreen">
+    <h1>Practice</h1>
+    <p class="lede">Unlimited targets. Nothing here counts towards your record or gives away a daily.</p>
+    <ul id="domains"></ul>
+  </main>
+</div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+
+<dialog id="howDialog" aria-labelledby="howT">
+  <h2 id="howT">How to play</h2>
+  <p>Each chart shows a target and nothing else. The labels on the axes tell you what it means: say, a film released in 1994 that runs 140 minutes.</p>
+  <p>Type a film that you think sits near it. Your answer is plotted, and the closer it lands the more it scores, up to 100. The rings mark 90, 75 and 50.</p>
+  <p>You get two tries at each target and the better one counts. Use the first to get your bearings.</p>
+  <p>Less famous answers earn up to 10 more, in proportion to how close they land and only if they score 50 or better.</p>
+  <p>A name the game doesn’t recognise, or has no figure for, never costs a try.</p>
+  <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+<dialog id="statsDialog" aria-labelledby="statsT"><h2 id="statsT">Your record</h2><div id="stats"></div><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="aboutDialog" aria-labelledby="aboutT">
+  <h2 id="aboutT">About the data</h2>
+  <p id="aboutDate"></p>
+  <dl class="sources">
+    <dt>Films, lives, television, books, companies, structures</dt><dd><a href="https://www.wikidata.org/">Wikidata</a>, public domain (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>).</dd>
+    <dt>Countries</dt><dd>World Bank, <a href="https://data.worldbank.org/">World Development Indicators</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Latest year for each measure; rounded. <span id="wbYears"></span></dd>
+    <dt>Cities</dt><dd><a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), places of 15,000 people or more. City names and aliases also draw on Wikidata.</dd>
+    <dt>How famous an answer is</dt><dd>English Wikipedia page views (<a href="https://dumps.wikimedia.org/other/pageviews/">Wikimedia dumps</a>, CC0) and the number of Wikipedia languages covering it.</dd>
+    <dt>Typeface</dt><dd>Archivo, SIL Open Font License.</dd>
+  </dl>
+  <p>Money is in US dollars of the day, not adjusted for inflation. These are community and agency records, so some figures will be wrong or dated.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="shareDialog" aria-labelledby="shareT"><h2 id="shareT">Copy your result</h2><textarea id="shareText" rows="4" readonly aria-label="Result text"></textarea><form method="dialog"><button>Close</button></form></dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
