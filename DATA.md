@@ -5,7 +5,7 @@ Collected 28 December 2026. Each file in `public/data/` carries its collection d
 | Subject | Entries | Source | Licence |
 |---|---|---|---|
 | Films | 21,299 (20,716 running times, about 3,200 worldwide grosses, 4,300 budgets) | Wikidata | CC0 |
-| Lives (people who have died) | 13,384 (12,696 with firm dates) | Wikidata | CC0 |
+| Lives (people who have died) | 13,383 (12,695 with firm dates) | Wikidata | CC0 |
 | Television | 11,579 | Wikidata | CC0 |
 | Books and plays | 10,725 (9,069 plottable) | Wikidata | CC0 |
 | Companies | 3,700 (1,900 plottable) | Wikidata | CC0 |
