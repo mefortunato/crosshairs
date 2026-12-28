@@ -13,6 +13,7 @@ It is a static site: plain ES modules, no build step, no dependencies, no networ
 | Long-range puzzle check | `npm run check` (1,500 days) |
 | Browser tests | `npm run test:browser` needs Playwright with Chromium. Add `-- shots` to save screenshots |
 | Deploy | Serve `public/` from any static host. All paths are relative, so a subfolder works. Turn on gzip or brotli for `.json` |
+| GitHub Pages | `.github/workflows/deploy.yml` tests and publishes `public/` on every push to `main`. Set Settings > Pages > Source to "GitHub Actions" first |
 
 ## Rules
 
