@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DOMAINS, chartId, onChart, parseChart } from '../public/js/domains.js';
+import { scoreShot } from '../public/js/score.js';
 import { read } from './load.mjs';
 const LIMIT = { year: [-3000, 2026], runtime: [1, 900], gross: [1e3, 3.2e9], budget: [1e3, 5e8], born: [-3500, 2020], age: [1, 122], birthlat: [-60, 85], lat: [-60, 80], lon: [-180, 180],
   pop: [10, 1.6e9], elev: [-450, 5300], episodes: [1, 25000], authorage: [9, 100], founded: [500, 2026], staff: [1, 3e6], staffyear: [2016, 2026], height: [3, 830],
@@ -25,4 +26,9 @@ for (const [d, D] of Object.entries(DOMAINS)) test(`${d}: complete, dated, withi
 });
 test('every chart keeps most of its data on the chart', () => {
   for (const [d, D] of Object.entries(DOMAINS)) { const s = read(d); for (const p of D.charts) { const c = parseChart(chartId(d, p)); let on = 0, all = 0; s.n.forEach((_, i) => { const x = s.v[p[0]][i], y = s.v[p[1]][i]; if (x == null || y == null) return; all++; if (onChart(c, x, y)) on++; }); assert.ok(on / all > 0.75, `${c.id} ${on}/${all}`); } }
+});
+test('every structures target has two answers worth 75 among the 50 most famous', () => {
+  const id = 'buildings:year:height', c = parseChart(id), { v } = read('buildings'), pool = read('targets')[id];
+  const famous = Array.from({ length: 50 }, (_, i) => i).filter((i) => onChart(c, v.year[i], v.height[i]));
+  for (const t of [...pool.daily, ...pool.practice]) assert.ok(famous.filter((i) => scoreShot(c, t, v.year[i], v.height[i], i).acc >= 75).length >= 2, String(t));
 });

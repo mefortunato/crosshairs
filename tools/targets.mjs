@@ -10,6 +10,10 @@ const R90 = radiusFor(90), R80 = radiusFor(80), R75 = radiusFor(75);
 if (R75 > 1 / 12) throw new Error('grid cells too small');
 const SIZE = { countries: [110, 40], films: [420, 120], people: [560, 150], cities: [320, 100], tv: [560, 150], books: [560, 150], companies: [560, 150], buildings: [560, 150] };
 
+// Fame falls away fast among structures: past the first few dozen, even the "well known" tier is mostly
+// names few people could place. So a spot there also needs this many answers worth 75 from the very top.
+const FAMOUS = { buildings: { top: 50, need: 2 } };
+
 const tidy = (ax, v) => (ax.log ? Number(v.toPrecision(2)) : Math.round(v / ax.step) * ax.step).toFixed(6) * 1;
 const out = {};
 for (const [d, D] of Object.entries(DOMAINS)) {
@@ -28,7 +32,7 @@ for (const [d, D] of Object.entries(DOMAINS)) {
       for (let j = Math.max(0, at(y) - 1); j <= Math.min(G - 1, at(y) + 1); j++) for (let i = Math.max(0, at(x) - 1); i <= Math.min(G - 1, at(x) + 1); i++) yield* cell[j * G + i];
     };
     const [nd, np] = SIZE[d], want = nd + np, got = [];
-    const small = d === 'countries', known = D.tiers[0];
+    const small = d === 'countries', known = D.tiers[0], famous = FAMOUS[d] ?? { top: 0, need: 0 };
     let gap = 0.03, tries = 0;
     while (got.length < want) {
       if (++tries % 4000 === 0) { gap *= 0.7; if (gap < 1e-3) break; }
@@ -39,14 +43,15 @@ for (const [d, D] of Object.entries(DOMAINS)) {
       const t = [tidy(c.x, inv(c.x, px)), tidy(c.y, inv(c.y, py))];
       px = pos(c.x, t[0]); py = pos(c.y, t[1]);
       if (got.some((g) => Math.hypot(g.px - px, g.py - py) < gap)) continue;
-      let n90 = 0, n80 = 0, k75 = 0;
+      let n90 = 0, n80 = 0, k75 = 0, f75 = 0;
       for (const p of around(px, py)) {
         const q = Math.hypot(p[0] - px, p[1] - py);
         if (q <= R90) n90++;
         if (q <= R80) n80++;
         if (q <= R75 && p[2] < known) k75++;
+        if (q <= R75 && p[2] < famous.top) f75++;
       }
-      if (small ? n90 < 1 || n80 < 3 || k75 < 2 : n90 < 5 || n80 < 12 || k75 < 3) continue;
+      if (small ? n90 < 1 || n80 < 3 || k75 < 2 : n90 < 5 || n80 < 12 || k75 < 3 || f75 < famous.need) continue;
       got.push({ t, px, py });
     }
     const list = got.map((g) => g.t);

@@ -9,7 +9,7 @@ test('the same date always gives the same puzzle', () => {
   for (const d of [0, 1, 17, 400, 2000]) assert.deepEqual(puzzleFor(d, pool), puzzleFor(d, structuredClone(pool)));
 });
 test('puzzle 1 is pinned: changing the generator or the pool is a deliberate act', () => {
-  assert.deepEqual(puzzleFor(0, pool), [{"id":"countries:life:fert","target":[84,1.5]},{"id":"buildings:year:height","target":[2018,280]},{"id":"cities:lat:pop","target":[57,98000]},{"id":"tv:year:episodes","target":[2023,19]},{"id":"films:year:gross","target":[1972,150000000]}]);
+  assert.deepEqual(puzzleFor(0, pool), [{"id":"countries:life:fert","target":[84,1.5]},{"id":"buildings:year:height","target":[2013,330]},{"id":"cities:lat:pop","target":[57,98000]},{"id":"tv:year:episodes","target":[2023,19]},{"id":"films:year:gross","target":[1972,150000000]}]);
 });
 test('the day follows the local calendar, not UTC, and survives clock changes', () => {
   assert.equal(dayIndex(new Date(2026, 11, 28, 0, 0, 1)), 0);

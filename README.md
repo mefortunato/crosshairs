@@ -27,7 +27,7 @@ Constants are in `public/js/score.js`; axes, ranges and tiers are in `public/js/
 
 ## How puzzles are made
 
-1. `tools/targets.mjs` chooses a pool of targets for each of the 27 charts and writes `public/data/targets.json`, which is committed. A spot qualifies only with at least 5 answers worth 90 and 12 worth 80, including 3 well-known ones worth 75. Countries, with 217 entries, need 1, 3 and 2.
+1. `tools/targets.mjs` chooses a pool of targets for each of the 27 charts and writes `public/data/targets.json`, which is committed. A spot qualifies only with at least 5 answers worth 90 and 12 worth 80, including 3 well-known ones worth 75. Countries, with 217 entries, need 1, 3 and 2. Structures also need 2 worth 75 from the 50 most famous, because fame falls away fastest there.
 2. `puzzleFor(day, pool)` in `public/js/daily.js` is a pure function of the local calendar date. Each day has three of the four core subjects (countries, films, lives, cities) and two of the others (television, books, companies, structures). Charts rotate through shuffled decks and targets don't repeat until a chart's pool runs out.
 3. Practice draws from separate targets, so it can't reveal a daily.
 

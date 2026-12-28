@@ -109,7 +109,7 @@ function idle() {
     message([el('b', { textContent: `${t.acc + t.bonus}` }), ` ${missText(t)}`], el('button', { textContent: `Keep ${store.points(r)}`, onclick: finishRound }));
   } else {
     const pass = el('button', { textContent: 'Pass', onclick: () => { if (pass.dataset.sure) return finishRound(); pass.dataset.sure = 1; pass.textContent = 'Pass for 0?'; } });
-    message(R.c.D.hint ? `${R.c.D.hint}. Two tries; the closer one counts.` : 'Two tries. The closer one counts.', pass);
+    message(`${R.c.D.hint ? R.c.D.hint + '. ' : ''}Just get close. Two tries, best one counts.`, pass);
   }
 }
 function chip(i, on) {
