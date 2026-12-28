@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """data-raw/ -> public/data/<domain>.json. Run after fetch.py; then `node tools/targets.mjs`.
+`build.py animals` rebuilds only the subjects named and leaves the other files alone.
 
 Each output is columnar and sorted by fame, so an entry's index is its fame rank.
 Every rejected record is counted by reason in public/data/build-report.json.
 """
-import json, math, os, re, statistics, unicodedata
+import csv, json, math, os, re, statistics, sys, unicodedata
 from collections import defaultdict, Counter
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fetch import TAXON
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW, OUT = os.path.join(ROOT, 'data-raw'), os.path.join(ROOT, 'public', 'data')
@@ -82,7 +85,7 @@ def write(domain, items, cols, source, min_views=None):
     # fame: mean of the rank by English Wikipedia views and the rank by number of language editions
     for f, r in (('pv', 'r1'), ('s', 'r2')):
         for i, it in enumerate(sorted(items, key=lambda i: (-i[f], i['n']))): it[r] = i + 1
-    items.sort(key=lambda i: (2 * math.log(i['r1']) + math.log(i['r2']), i['n']))
+    items.sort(key=lambda i: (not i.get('top'), 2 * math.log(i['r1']) + math.log(i['r2']), i['n']))
     seen, keep = set(), []
     for it in items:                       # same name and same hint cannot be told apart: keep the better known
         k = (key(it['n']), key(it['h']))
@@ -239,34 +242,78 @@ def companies():
     write('companies', items, ['founded', 'staff', 'staffyear'], 'Wikidata')
 
 
-def buildings():
-    rej = report.setdefault('buildings', Counter())
-    h, ty, yr, city = (group(load('building' + k)) for k in ('height', 'type', 'year', 'city'))
-    unit = {'Q11573': 1, 'Q3710': .3048}
-    items = []
-    for q, rs in group(load('buildings')).items():
+# Wikidata keeps domestic animals and people apart from the species AnAge lists them under
+ANIMAL_Q = {'Canis familiaris': 'Q144', 'Felis catus': 'Q146', 'Bos taurus': 'Q830', 'Equus caballus': 'Q726', 'Equus asinus': 'Q19707',
+            'Ovis aries': 'Q7368', 'Capra hircus': 'Q2934', 'Gallus gallus': 'Q780', 'Homo sapiens': 'Q5', 'Iguana iguana': 'Q215376', 'Giraffa camelopardalis': 'Q862089', 'Gorilla gorilla': 'Q36611'}
+# weights many times too heavy in both databases, so comparing them cannot catch it
+BAD_WEIGHT = {'Dendroaspis polylepis', 'Dispholidus typus'}
+ANIMAL_HINT = {'Q780': 'figures for its wild form, the red junglefowl', 'Q58697': 'the wild form of the pig'}
+ANIMAL_ALIAS = {'Q830': ['Cow', 'Bull', 'Ox'], 'Q58697': ['Pig', 'Hog', 'Boar'], 'Q780': ['Hen', 'Rooster', 'Cockerel', 'Red junglefowl'], 'Q5': ['Person', 'Man', 'Woman'],
+                'Q42326': ['Pigeon'], 'Q28236': ['Seagull'], 'Q61865': ['Peacock', 'Peahen']}
+ANIMAL_GROUP = {'Dromedary': 'Camel'}
+
+# Animals almost anyone can name and picture. They rank ahead of the rest and make up the well-known tier in
+# domains.js: page views alone would also put birds there that only birdwatchers know.
+EVERYDAY = """Cat|Dog|Human|Horse|Cattle|Sheep|Goat|Donkey|Chicken|Wild boar|European rabbit|Guinea pig|Golden hamster|House mouse|Brown rat
+Lion|Tiger|Leopard|Cheetah|Jaguar|Cougar|Snow leopard|Wolf|Red fox|Arctic fox|Coyote|Spotted hyena|Polar bear|Brown bear|American black bear|Giant panda|Red panda
+African bush elephant|Asian elephant|Giraffe|Hippopotamus|White rhinoceros|Plains zebra|Gorilla|Chimpanzee|Bornean orangutan|Dromedary|Bactrian camel|Llama|Alpaca
+Moose|Reindeer|Red deer|White-tailed deer|American bison|Water buffalo|Red kangaroo|Koala|Platypus|Tasmanian devil|Common wombat
+Raccoon|European badger|Honey badger|Striped skunk|European hedgehog|Red squirrel|Eastern gray squirrel|North American beaver|Eurasian otter|Meerkat|Common warthog|Capybara|Wolverine|Giant anteater
+Blue whale|Humpback whale|Sperm whale|Orca|Beluga whale|Narwhal|Common bottlenose dolphin|Walrus|Grey seal|Great white shark|Whale shark|Tiger shark
+Common ostrich|Emu|Emperor penguin|King penguin|Greater flamingo|Mute swan|Canada goose|Mallard|Wild turkey|Indian peafowl|Rock dove|Common raven|Bald eagle|Golden eagle|Snowy owl|Western barn owl
+Peregrine falcon|White stork|Atlantic puffin|European herring gull|European robin|American robin|House sparrow|Budgerigar|Cockatiel|Grey parrot|Scarlet macaw
+Saltwater crocodile|Nile crocodile|American alligator|King cobra|Green anaconda|Reticulated python|Boa constrictor|Green iguana|Aldabra giant tortoise|Green sea turtle|Leatherback sea turtle|Atlantic salmon"""
+
+
+def animals():
+    """AnAge supplies the figures. Where the Amniote database also has one, a wide disagreement rules the figure out."""
+    rej = report.setdefault('animals', Counter())
+    rows = lambda f, d: csv.DictReader(open(os.path.join(RAW, f), encoding='utf-8', errors='replace'), delimiter=d)
+    num = lambda r, *cs: next((float(r[c]) for c in cs if r.get(c) and float(r[c]) > 0), None)
+    amn = {r['genus'] + ' ' + r['species']: r for r in rows('amniote.csv', ',')}
+    wd = {}
+    for r in load('animals'):
+        if r['t'] not in wd or int(r['s']) > int(wd[r['t']]['s']): wd[r['t']] = r
+    links = load('animallinks')
+    items, used = [], set()
+    for a in rows('anage.txt', '\t'):
+        if a['Kingdom'] != 'Animalia': continue
+        sp = a['Genus'] + ' ' + a['Species']
+        w = wd.get(TAXON.get(sp, sp))
+        q = ANIMAL_Q.get(sp) or (w and w['f'])
+        if not q: rej['not found on Wikidata'] += 1; continue
+        if q in used: rej['same animal listed twice'] += 1; continue
         n = name_of(q)
+        if n and key(n) in (key(sp), key(TAXON.get(sp, sp))) and a['Common name']:    # some articles sit under the Latin name
+            n = re.split(r',? or |, ', a['Common name'])[0]
         if not n: rej['no Latin-script name'] += 1; continue
-        hs = [float(r['h']) * unit[r['hu']] for r in h.get(q, []) if r['hu'] in unit]
-        def blank(why):
-            rej['name kept, no figure: ' + why] += 1
-            items.append(dict(q=q, s=int(rs[0]['s']), n=n, h=min((r['cl'] for r in ty.get(q, []) if r['cl']), default='')))
-        if not hs: rej['no height in metres or feet'] += 1; continue
-        if max(hs) > 1.25 * min(hs): blank('conflicting heights'); continue
-        if not 3 <= max(hs) <= 830: rej['implausible height'] += 1; continue
-        ys = defaultdict(list)
-        for r in yr.get(q, []):
-            if int(r['dp']) >= 9: ys[r['k']].append(year(r['d']))
-        o, i = ys['o'] + ys['s'], ys['i']
-        y = min(o) if o else min(i) if i else None
-        if y is None: blank('no opening or completion year'); continue
-        if i and not o and max(i) - min(i) > 5: blank('conflicting years'); continue
-        if y > THIS_YEAR: rej['not finished'] += 1; continue
-        c = sorted((r['ll'] for r in city.get(q, []) if latin(r['ll'])), key=len)
-        cl = min((r['cl'] for r in ty.get(q, []) if r['cl']), default='')
-        cl = SHORT.get(cl, cl)
-        items.append(dict(q=q, s=int(rs[0]['s']), n=n, h=', '.join(x for x in (c[0] if c else '', cl) if x), year=y, height=round(max(hs))))
-    write('buildings', items, ['year', 'height'], 'Wikidata')
+        m = amn.get(sp, {})
+        kg, kg2 = num(a, 'Adult weight (g)', 'Body mass (g)'), num(m, 'adult_body_mass_g')
+        age, age2 = num(a, 'Maximum longevity (yrs)'), max(num(m, 'maximum_longevity_y') or 0, num(m, 'longevity_y') or 0) or None
+        far = lambda x, y, k: x and y and not 1 / k <= x / y <= k
+        if sp in BAD_WEIGHT: rej['no figure: weight wrong in both sources'] += 1; kg = kg2 = None
+        if far(kg, kg2, 3): rej['no figure: the two sources disagree on weight'] += 1; kg = kg2 = None
+        if a['Data quality'] == 'low' or a['Sample size'] == 'tiny': rej['no lifespan from AnAge: too few records'] += 1; age = None
+        elif a['Data quality'] == 'questionable' and (not age2 or far(age, age2, 1.5)): rej['no lifespan: record questionable and unconfirmed'] += 1; age = age2 = None
+        elif far(age, age2, 3): rej['no figure: the two sources disagree on lifespan'] += 1; age = age2 = None
+        kg, age = kg or kg2, age or age2
+        s = links.get(q) or int(w['s'])
+        if not (kg and age) and s < 15: rej['obscure and without figures'] += 1; continue
+        used.add(q)
+        items.append(dict(q=q, s=s, n=n, h=ANIMAL_HINT.get(q) or desc(q), weight=kg and float(f'{kg:.3g}'), lifespan=age and float(f'{age:.3g}')))
+    # "eagle" should ask which eagle, but "lion" means the lion and never a sea lion
+    names = Counter(key(i['n']) for i in items)
+    for it in items:
+        al = ANIMAL_ALIAS.get(it['q'], []) + [x for x in aliases(it['q'], it['n']).split('|') if x]
+        last = ANIMAL_GROUP.get(it['n']) or re.split(r'[\s-]', it['n'])[-1]
+        if last != it['n']: al.append(last.capitalize())
+        seen = {key(it['n'])}
+        it['a'] = '|'.join(x for x in al if key(x) not in names and not (key(x) in seen or seen.add(key(x))))
+    top = re.split(r'[|\n]', EVERYDAY)
+    lost = set(top) - {i['n'] for i in items if i['weight'] and i['lifespan']}
+    if lost: sys.exit(f'everyday animals without figures: {lost}')
+    for it in items: it['top'] = it['n'] in top
+    write('animals', items, ['weight', 'lifespan'], 'AnAge')
 
 
 def cities():
@@ -344,5 +391,8 @@ def countries():
 
 
 os.makedirs(OUT, exist_ok=True)
-for f in (films, people, tv, books, companies, buildings, cities, countries): f()
-json.dump({'date': DATE, 'domains': {k: dict(v) for k, v in report.items()}}, open(os.path.join(OUT, 'build-report.json'), 'w'), indent=1)
+ALL = {f.__name__: f for f in (films, people, tv, books, companies, animals, cities, countries)}
+for n in sys.argv[1:] or ALL: ALL[n]()
+p = os.path.join(OUT, 'build-report.json')
+old = json.load(open(p))['domains'] if sys.argv[1:] and os.path.exists(p) else {}
+json.dump({'date': DATE, 'domains': {k: dict(report.get(k) or old[k]) for k in ALL if k in report or k in old}}, open(p, 'w'), indent=1)

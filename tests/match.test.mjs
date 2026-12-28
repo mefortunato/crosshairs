@@ -16,7 +16,7 @@ test('edit distance', () => { assert.equal(edits('tiatnic', 'titanic', 2), 1); a
 test('aliases and spelling variants resolve', () => {
   for (const [q, w] of [['usa', 'United States'], ['Turkey', 'Türkiye'], ['ivory coast', "Cote d'Ivoire"], ['holland', 'Netherlands'], ['UK', 'United Kingdom'], ['Burma', 'Myanmar'], ['czech republic', 'Czechia']]) is('countries', q, w);
   is('films', 'the godfather part 2', 'The Godfather Part II'); is('films', 'pulp fiction', 'Pulp Fiction');
-  is('buildings', 'sagrada familia', 'Sagrada Família'); is('people', 'jfk', 'John F. Kennedy'); is('books', '1984', 'Nineteen Eighty-Four');
+  is('animals', 'cow', 'Cattle'); is('animals', 'killer whale', 'Orca'); is('animals', 'lion', 'Lion'); is('animals', 'tiger', 'Tiger'); is('people', 'jfk', 'John F. Kennedy'); is('books', '1984', 'Nineteen Eighty-Four');
 });
 test('a typo asks, and never plots something else', () => {
   for (const [d, q, w] of [['films', 'pulp ficton', 'Pulp Fiction'], ['countries', 'Portugl', 'Portugal'], ['people', 'Albert Einstien', 'Albert Einstein'], ['cities', 'Reykjavk', 'Reykjavik']]) {
@@ -30,6 +30,9 @@ test('remakes and same-named cities are put to the player with distinct descript
   }
 });
 test('a surname alone offers the people who have it, best known first', () => { const r = ix.people.resolve('mozart'); assert.equal(r.kind, 'near'); assert.equal(name('people', r.list[0]), 'Wolfgang Amadeus Mozart'); });
+test('an everyday word for several animals asks which one', () => {
+  for (const q of ['eagle', 'elephant', 'penguin', 'camel', 'owl', 'crocodile', 'bear', 'shark']) { const r = ix.animals.resolve(q); assert.equal(r.kind, 'choose', q); assert.ok(r.list.length >= 2, q); }
+});
 test('nonsense is refused', () => { for (const d in ix) assert.equal(ix[d].resolve('zzqxv wjkq pplm').kind, 'none'); });
 test('one-letter damage to any well-known name never auto-resolves to a different entry by near-match', () => {
   for (const d in ix) for (let i = 0; i < 120 && i < ix[d].data.n.length; i++) {

@@ -70,8 +70,9 @@ async function openRound(i) {
   chart.set(c, spec.target);
   rec.tries.forEach((t, j) => chart.mark(t.x, t.y, t.n, j === store.best(rec)));
   $('chart').setAttribute('aria-label', `Chart of ${lower(c.x.label)} against ${lower(c.y.label)}. Target: ${c.x.label} ${c.x.fmt(spec.target[0])}, ${c.y.label} ${c.y.fmt(spec.target[1])}.`);
+  const one = (/^[aeiou]/.test(c.D.noun) ? 'an ' : 'a ') + c.D.noun;
   input.value = ''; $('plot').disabled = true;
-  input.placeholder = rec.tries.length ? 'Second try' : `Type a ${c.D.noun}`; $('guessLabel').textContent = `Your answer: a ${c.D.noun}`;
+  input.placeholder = rec.tries.length ? 'Second try' : `Type ${one}`; $('guessLabel').textContent = `Your answer: ${one}`;
   message('Loading names…');
   $('ask').focus({ preventScroll: true });
   if (matchMedia('(pointer: fine)').matches) input.focus();

@@ -9,12 +9,12 @@ Collected 28 December 2026. Each file in `public/data/` carries its collection d
 | Television | 11,579 | Wikidata | CC0 |
 | Books and plays | 10,725 (9,069 plottable) | Wikidata | CC0 |
 | Companies | 3,700 (1,900 plottable) | Wikidata | CC0 |
-| Structures | 4,780 (4,074 plottable) | Wikidata | CC0 |
+| Animals | 4,118 (3,454 plottable) | AnAge; weights and lifespans checked against, and gaps filled from, the Amniote Life History Database; names from Wikidata | CC BY 3.0; no copyright restrictions; CC0 |
 | Cities | 31,635 | GeoNames; names and aliases also from Wikidata | CC BY 4.0, CC0 |
 | Countries and territories | 217 | World Bank, World Development Indicators | CC BY 4.0 |
 | Fame ranking | all | Wikimedia pageview dumps (12 sampled hours over a year), Wikidata sitelinks | CC0 |
 
-CC BY 4.0 allows commercial use with attribution, which must stay in the game. Typeface: Archivo, SIL OFL 1.1 (`public/archivo-LICENSE.txt`). No IMDb, Box Office Mojo or other restricted data is used. Changes made: rounding, renaming to common English names, filtering as below.
+CC BY 3.0 and 4.0 allow commercial use with attribution, which must stay in the game. Typeface: Archivo, SIL OFL 1.1 (`public/archivo-LICENSE.txt`). No IMDb, Box Office Mojo or other restricted data is used. Changes made: rounding, renaming to common English names, filtering as below.
 
 ## Choices worth knowing
 
@@ -23,6 +23,10 @@ CC BY 4.0 allows commercial use with attribution, which must stay in the game. T
 - **Taiwan** is not published by the World Bank; the game says so.
 - **Disputed values are not guessed.** People with birth or death dates more than two years apart, books with several authors or published posthumously, undated or pre-2016 headcounts and conflicting heights stay searchable but cannot be plotted.
 - **City populations** are GeoNames' figures for the city itself; urban areas can be far larger.
+- **Animals replaced structures**, which players found obscure. Weight and lifespan can be reasoned about; an opening year cannot.
+- **Everyday animals are picked by hand.** The well-known tier is the `EVERYDAY` list in `tools/build.py`, because page views also favour birds that only birdwatchers know. Every target has at least three of them worth 75 or more.
+- **Lifespan is the longest on record**, often in captivity, not an average. AnAge's thin or unconfirmed records are left out, as are figures on which the two databases differ more than threefold. Fish weights are those of large adults. Chickens carry the figures of the wild red junglefowl.
+- **Few animals without a backbone have figures**, so the game asks for one with a backbone.
 - `build-report.json` counts every rejection.
 
 ## Spot check
@@ -36,11 +40,12 @@ CC BY 4.0 allows commercial use with attribution, which must stay in the game. T
 | TV first year / episodes | 55 of 57 / 54 of 55 | exact / 15% |
 | Book year | 41 of 43 | 1 year |
 | Company founded / employees | 28 of 35 / 26 of 32 | 1 year / 35% |
-| Structure year / height | 31 of 37 / 30 of 35 | 2 years / 6% |
 | City population / elevation | 30 of 37 / 25 of 28 | 25% / 60 m |
 
-Overall 588 of 637 agree, a disagreement rate of 7.7%. Some are the checker misreading an infobox, or a different definition (when was Citigroup founded?). **Companies and structures are the weakest**, at roughly one in six; most structure years are off by about three years. A few are plain errors.
+Overall 527 of 565 agree, a disagreement rate of 6.7%. Some are the checker misreading an infobox, or a different definition (when was Citigroup founded?). **Companies are the weakest**, at roughly one in five. A few are plain errors.
 
 Everyone recorded as dying in 2025 or 2026 (235 people) was checked against Wikipedia's death categories: all confirmed.
+
+Animals were compared in full, not sampled, with the Amniote database: 98% of 3,080 weights and 96% of 2,876 lifespans agree within 1.5 times. The two share some sources, so this flatters them: both had the black mamba and boomslang several times too heavy, and those weights are left out by hand. There may be others.
 
 World Bank country figures were compared with Wikidata, whose own numbers are often from older censuses: 130 of 215 populations within 6% and 154 of 208 life expectancies within 4%. The gaps that were looked at fit older Wikidata figures. This check is what exposed the area problem above.

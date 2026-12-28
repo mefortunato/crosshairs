@@ -89,6 +89,7 @@ const scenarios = {
     await guess(p, 'King Kong'); assert.match(await text(p, '#assist'), /Which one[\s\S]*Peter Jackson/); await shot(p, size + '-which');
     await guess(p, 'Qwxzyv blorp'); assert.match(await text(p, '#assist'), /isn’t in our list[\s\S]*No try used/);
     await pick('Cities'); await guess(p, 'Springfield'); assert.match(await text(p, '#assist'), /Missouri[\s\S]*Illinois|Illinois[\s\S]*Missouri/);
+    await pick('Animals'); assert.equal(await p.getAttribute('#guess', 'placeholder'), 'Type an animal'); await guess(p, 'elephant'); assert.match(await text(p, '#assist'), /African bush elephant[\s\S]*Asian elephant/);
     await pick('Countries'); await guess(p, 'Taiwan'); assert.match(await text(p, '#assist'), /World Bank publishes no figures/);
     await pick('Lives'); await guess(p, 'Jesus'); if (await p.locator('.chip').count()) { await p.click('.chip'); await p.click('#plot'); } assert.match(await text(p, '#assist'), /no reliable figure/); await shot(p, size + '-nofigure');
     assert.equal(await p.getAttribute('#guess', 'placeholder'), 'Type a person'); return p;

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Compare a random sample of shipped values with English Wikipedia infoboxes (written independently of the
-Wikidata / GeoNames values in most cases). Usage: spotcheck.py [per-domain, default 60] ; spotcheck.py deaths
+Wikidata / GeoNames values in most cases). Usage: spotcheck.py [per-domain, default 60] ; spotcheck.py deaths | countries | animals
 Half of each sample comes from the well-known tier, half from the rest. Prints every disagreement."""
 import html, json, os, random, re, sys, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch import get, RAW, ROOT
 TEXT = json.load(open(os.path.join(RAW, 'text.json')))
-TIER = {'films': 500, 'people': 600, 'cities': 350, 'tv': 300, 'books': 250, 'companies': 250, 'buildings': 150}
+TIER = {'films': 500, 'people': 600, 'cities': 350, 'tv': 300, 'books': 250, 'companies': 250}
 
 
 def page(q):
@@ -54,8 +54,6 @@ CHECK = {
     'tv': [('year', lambda t: years(field(t, 'first_aired', 'released')), within(0)), ('episodes', lambda t: nums(field(t, 'num_episodes')), near(.15))],
     'books': [('year', lambda t: years(field(t, 'pub_date', 'release_date', 'published', 'publication_date', 'premiere_date')), within(1))],
     'companies': [('founded', lambda t: years(field(t, 'founded', 'foundation')), within(1)), ('staff', lambda t: nums(field(t, 'num_employees')), near(.35))],
-    'buildings': [('year', lambda t: years(field(t, 'completion_date', 'opened', 'opening', 'yearsbuilt', 'year_completed', 'open', 'built', 'inaugurated', 'inauguration_date', 'building_end_date', 'end_date', 'consecrated_date', 'yearbuilt', 'completed_date', 'opened_date')), within(2)),
-                  ('height', lambda t: [y for x in nums(' '.join(field(t, f) for f in ('height', 'architectural', 'tip', 'antenna_spire', 'roof', 'top_floor', 'dam_height', 'spire_height', 'building_height', 'height_max', 'tower_height'))) for y in (x, x * .3048)], near(.06))],
     'cities': [('pop', lambda t: nums(' '.join(field(t, f) for f in ('population_total', 'population', 'population_urban', 'population_est', 'pop_est', 'population_metro', 'population_blank1'))), near(.25)),
                ('elev', lambda t: [y for f, k in (('elevation_m', 1), ('elevation_ft', .3048)) for x in nums(field(t, f)) for y in (x * k,)], within(60))],
 }
@@ -92,6 +90,21 @@ def countries():
         print(f'countries.{col} against Wikidata: {n - len(bad)}/{n} within {tol:.0%}', bad[:12])
 
 
+def animals():
+    """Every shipped animal figure against the Amniote database, where it has one of its own."""
+    import csv
+    D = json.load(open(os.path.join(ROOT, 'public/data/animals.json')))
+    ids = json.load(open(os.path.join(RAW, 'ids-animals.json')))
+    amn = {r['genus'] + ' ' + r['species']: r for r in csv.DictReader(open(os.path.join(RAW, 'amniote.csv'), encoding='utf-8', errors='replace'))}
+    sci = {}
+    for r in json.load(open(os.path.join(RAW, 'animals.json'))): sci.setdefault(r['f'], r['t'])
+    for col, cs in (('weight', ['adult_body_mass_g']), ('lifespan', ['maximum_longevity_y', 'longevity_y'])):
+        xs = [(D['n'][i], D['v'][col][i], max(float(amn[sci[q]][c]) for c in cs)) for i, q in enumerate(ids) if sci.get(q) in amn and D['v'][col][i]]
+        xs = [x for x in xs if x[2] > 0]
+        for part, rows in (('all', xs), ('best known 200', [x for x in xs if x[0] in set(D['n'][:200])])):
+            print(f'animals.{col} {part}:', len(rows), {t: f'{sum(1 / t <= v / o <= t for _, v, o in rows) / len(rows):.0%}' for t in (1.25, 1.5, 2)}, [x for x in rows if not 1 / 1.5 <= x[1] / x[2] <= 1.5][:12])
+
+
 def deaths():
     D = json.load(open(os.path.join(ROOT, 'public/data/people.json')))
     ids = json.load(open(os.path.join(RAW, 'ids-people.json')))
@@ -107,5 +120,6 @@ if __name__ == '__main__':
     a = sys.argv[1:] or ['60']
     if a[0] == 'deaths': deaths()
     elif a[0] == 'countries': countries()
+    elif a[0] == 'animals': animals()
     else:
         for d in a[1:] or CHECK: run(d, int(a[0]))

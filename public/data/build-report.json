@@ -47,16 +47,17 @@
    "name kept, no figure: founding year unknown or disputed": 2,
    "KEPT": 3732
   },
-  "buildings": {
-   "name kept, no figure: no opening or completion year": 607,
-   "name kept, no figure: conflicting heights": 77,
-   "implausible height": 73,
-   "name kept, no figure: conflicting years": 23,
-   "not finished": 1,
-   "no height in metres or feet": 229,
-   "no Latin-script name": 17,
-   "indistinguishable duplicate": 2,
-   "KEPT": 4780
+  "animals": {
+   "obscure and without figures": 476,
+   "no lifespan from AnAge: too few records": 711,
+   "no lifespan: record questionable and unconfirmed": 61,
+   "not found on Wikidata": 38,
+   "no figure: the two sources disagree on lifespan": 21,
+   "no Latin-script name": 3,
+   "no figure: the two sources disagree on weight": 9,
+   "no figure: weight wrong in both sources": 2,
+   "indistinguishable duplicate": 1,
+   "KEPT": 4118
   },
   "cities": {
    "section of a city, or no longer inhabited": 2469,

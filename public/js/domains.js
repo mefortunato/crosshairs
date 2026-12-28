@@ -13,6 +13,7 @@ const yr = (v) => (v < 0 ? `${-v} BC` : String(Math.round(v)));
 const money = (v) => '$' + compact(v);
 const pct = (v) => sig(v) + '%';
 const deg = (pos, neg) => (v) => (Math.abs(v) < 0.05 ? '0°' : `${sig(Math.abs(v))}°${v > 0 ? pos : neg}`);
+const mass = (g) => (g >= 1e6 ? `${compact(g / 1e6)} t` : g >= 1000 ? `${sig(g / 1000)} kg` : `${sig(g)} g`);
 const unit = (u) => (v) => `${compact(v)} ${u}`;
 
 // delta wording: [when the answer is above the target, when it is below]
@@ -92,18 +93,18 @@ export const DOMAINS = {
     },
     charts: [['founded', 'staff']],
   },
-  buildings: {
-    noun: 'structure', a: 'a building, tower, bridge or monument', title: 'Structures', source: 'Wikidata', tiers: [150, 600, 1500],
+  animals: {
+    noun: 'animal', a: 'an animal', title: 'Animals', source: 'AnAge', tiers: [121, 600, 1500], hint: 'Anything with a backbone',
     axes: {
-      year: Y('Opened or completed', 1840, 2032),
-      height: { label: 'Height', lo: 12, hi: 1000, log: true, fmt: (v) => Math.round(v) + ' m', tick: (v) => v, d: ['too tall', 'too short'] },
+      weight: { label: 'Adult weight', lo: 2, hi: 3e8, log: true, fmt: mass, d: ['too heavy', 'too light'], note: 'a typical adult' },
+      lifespan: { label: 'Longest recorded life', lo: 1, hi: 450, log: true, fmt: (v) => sig(v, 2 + (v >= 100)) + (v === 1 ? ' yr' : ' yrs'), tick: (v) => v, d: ['too long-lived', 'too short-lived'], note: 'the oldest on record, not the average' },
     },
-    charts: [['year', 'height']],
+    charts: [['weight', 'lifespan']],
   },
 };
 
 export const CORE = ['countries', 'films', 'people', 'cities'];
-export const EXTRA = ['tv', 'books', 'companies', 'buildings'];
+export const EXTRA = ['tv', 'books', 'companies', 'animals'];
 export const TIER_NAMES = ['Well known', 'Uncommon', 'Rare', 'Obscure'];
 
 /** Lower-case a label for mid-sentence use without breaking GDP or CO₂. */

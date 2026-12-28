@@ -4,9 +4,10 @@
     python3 tools/fetch.py            fetch whatever is missing
     python3 tools/fetch.py --fresh    refetch everything
     python3 tools/fetch.py films tv   only the named steps
+    python3 tools/fetch.py anage animals text views && python3 tools/build.py animals   one subject alone
 
 Sources: Wikidata Query Service (CC0), GeoNames (CC BY 4.0), World Bank WDI (CC BY 4.0),
-Wikimedia pageview dumps (CC0). At most 4 concurrent requests go to any host.
+AnAge (CC BY 3.0), Amniote Life History Database (no copyright restrictions), Wikimedia pageview dumps (CC0). At most 4 concurrent requests go to any host.
 """
 import csv, gzip, io, json, os, sys, time, zipfile, datetime
 import urllib.request, urllib.parse, urllib.error
@@ -98,11 +99,6 @@ SELECT ?f ?s ?i ?ip ?e ?t ?rank WHERE { %s
  ?f p:P1128 ?st . ?st ps:P1128 ?e ; wikibase:rank ?rank . OPTIONAL{?st pq:P585 ?t}
  ?f p:P571 ?is . ?is a wikibase:BestRank ; psv:P571 [wikibase:timeValue ?i; wikibase:timePrecision ?ip] .
  }'''),
-    # skyscrapers, towers, hotels / churches, monuments, statues / bridges, dams, stations, castles, museums
-    'buildings': dict(ranges=['wd:Q11303 wd:Q12518 wd:Q1440300 wd:Q11166728 wd:Q200334 wd:Q1021645 wd:Q18142 wd:Q27686 wd:Q13402009 wd:Q1195942',
-        'wd:Q2977 wd:Q16970 wd:Q120560 wd:Q163687 wd:Q32815 wd:Q179700 wd:Q4989906 wd:Q170980 wd:Q1307276 wd:Q35112127',
-        'wd:Q12323 wd:Q12280 wd:Q12570 wd:Q158555 wd:Q39715 wd:Q483110 wd:Q23413 wd:Q16560 wd:Q35509 wd:Q1088552'], q='''
-SELECT DISTINCT ?f ?s WHERE { VALUES ?c {%s} ?f wdt:P31 ?c ; wdt:P2048 ?x ; wikibase:sitelinks ?s . FILTER(?s>=4) }'''),
 }
 
 
@@ -125,10 +121,6 @@ def core(name):
 TYPES = 'SELECT ?f ?c ?cl WHERE { VALUES ?f {%s} ?f wdt:P31 ?c . OPTIONAL{?f wdt:P17 ?co . ?co rdfs:label ?cl FILTER(LANG(?cl)="en")} }'
 FOLLOW = {
     'companytype': ('companies', 'f', TYPES),
-    'buildingheight': ('buildings', 'f', '''SELECT ?f ?h ?hu WHERE { VALUES ?f {%s} ?f p:P2048 ?hs . ?hs a wikibase:BestRank ; psv:P2048 [wikibase:quantityAmount ?h; wikibase:quantityUnit ?hu] }'''),
-    'buildingtype': ('buildings', 'f', TYPES),
-    'buildingyear': ('buildings', 'f', 'SELECT ?f ?k ?d ?dp WHERE { hint:Query hint:optimizer "None" . VALUES ?f {%s} VALUES (?k ?p ?pv) {("i" p:P571 psv:P571) ("o" p:P1619 psv:P1619) ("s" p:P729 psv:P729)} ?f ?p ?st . ?st ?pv ?dv . ?dv wikibase:timeValue ?d ; wikibase:timePrecision ?dp }'),
-    'buildingcity': ('buildings', 'f', 'SELECT ?f ?ll WHERE { VALUES ?f {%s} ?f wdt:P131 ?lo . ?lo rdfs:label ?ll FILTER(LANG(?ll)="en") }'),
     'birthplace': ('people', 'f', 'SELECT ?f ?p ?pt WHERE { VALUES ?f {%s} ?f wdt:P19 ?p . ?p p:P625 ?st . ?st a wikibase:BestRank ; psv:P625/wikibase:geoLatitude ?pt }'),
     'authors': ('books', 'a', '''SELECT ?a ?al ?b ?bp ?dd WHERE { VALUES ?a {%s} ?a p:P569 ?bs . ?bs a wikibase:BestRank ; psv:P569 [wikibase:timeValue ?b; wikibase:timePrecision ?bp] .
  OPTIONAL{?a wdt:P570 ?dd} OPTIONAL{?a rdfs:label ?al FILTER(LANG(?al)="en")} }'''),
@@ -146,8 +138,39 @@ def classes():
     """Subclass trees, so class membership is decided locally instead of by a slow path query."""
     if have('classes.json'): return
     out = {n: [r['c'] for r in sparql('SELECT ?c WHERE { ?c wdt:P279* wd:%s }' % q)]
-           for n, q in (('company', 'Q4830453'), ('structure', 'Q811979'))}
+           for n, q in (('company', 'Q4830453'),)}
     save('classes.json', out)
+
+
+def anage():
+    """Two life-history databases: AnAge supplies the figures, the Amniote database checks them."""
+    if not have('anage.txt'):
+        own = os.path.join(RAW, 'anage.zip')
+        b = open(own, 'rb').read() if os.path.exists(own) else get('https://genomics.senescence.info/species/dataset.zip')
+        if b[:2] != b'PK':      # the site may ask unfamiliar clients to pass a browser check
+            sys.exit('  AnAge wants a browser: get the AnAge dataset from https://genomics.senescence.info/download.html, save it as data-raw/anage.zip and run this again')
+        z = zipfile.ZipFile(io.BytesIO(b))
+        with open(os.path.join(RAW, 'anage.txt'), 'wb') as f: f.write(z.read('anage_data.txt'))
+    if not have('amniote.csv'):
+        with open(os.path.join(RAW, 'amniote.csv'), 'wb') as f: f.write(get('https://esapubs.org/archive/ecol/E096/269/Data_Files/Amniote_Database_Aug_2015.csv'))
+
+
+# AnAge species whose everyday Wikidata item goes by another scientific name
+TAXON = {'Uncia uncia': 'Panthera uncia', 'Macropus rufus': 'Osphranter rufus', 'Proteles cristata': 'Proteles cristatus', 'Neovison vison': 'Neogale vison', 'Python reticulatus': 'Malayopython reticulatus',
+         'Leptoptilos crumeniferus': 'Leptoptilos crumenifer', 'Tapirella bairdii': 'Tapirus bairdii', 'Oceanodroma leucorhoa': 'Hydrobates leucorhous'}
+# domestic animals, people, and species best known by a wider or different name, whose items carry another or no species name
+BY_ID = ['Q215376', 'Q862089', 'Q36611', 'Q144', 'Q146', 'Q830', 'Q726', 'Q19707', 'Q7368', 'Q2934', 'Q780', 'Q5']
+
+
+def animals():
+    """Match AnAge species to Wikidata by scientific name."""
+    if have('animals.json') and have('animallinks.json'): return
+    sp = {r['Genus'] + ' ' + r['Species'] for r in csv.DictReader(open(os.path.join(RAW, 'anage.txt'), encoding='utf-8', errors='replace'), delimiter='\t') if r['Kingdom'] == 'Animalia'}
+    names = sorted(sp | set(TAXON.values()))
+    save('animals.json', pmap(lambda c: sparql('SELECT ?f ?s ?t WHERE { VALUES ?t {%s} ?f wdt:P225 ?t ; wikibase:sitelinks ?s }' % ' '.join(json.dumps(n) for n in c)),
+                              [names[i:i + 300] for i in range(0, len(names), 300)]))
+    rows = sparql('SELECT ?f ?s WHERE { VALUES ?f {%s} ?f wikibase:sitelinks ?s }' % ' '.join('wd:' + q for q in BY_ID))
+    save('animallinks.json', {r['f']: int(r['s']) for r in rows})
 
 
 def cities():
@@ -188,12 +211,17 @@ def ids_of(name):
 
 
 def text():
-    """English labels, aliases, descriptions and English Wikipedia titles for every entity."""
-    if have('text.json'): return
+    """English labels, aliases, descriptions and English Wikipedia titles for every entity not yet looked up."""
     ids = set()
-    for n in ('films', 'people', 'tv', 'books', 'companies', 'buildings', 'citywd'): ids |= ids_of(n)
-    ids |= {r['f'] for r in json.load(open(os.path.join(RAW, 'worldbank.json')))['wd']}
-    ids = sorted(ids)
+    for n in ('films', 'people', 'tv', 'books', 'companies', 'animals', 'citywd'):
+        if os.path.exists(os.path.join(RAW, n + '.json')): ids |= ids_of(n)
+        else: print('  no', n, 'fetched: skipped')
+    if os.path.exists(os.path.join(RAW, 'animals.json')): ids |= set(BY_ID)
+    if os.path.exists(os.path.join(RAW, 'worldbank.json')): ids |= {r['f'] for r in json.load(open(os.path.join(RAW, 'worldbank.json')))['wd']}
+    out = json.load(open(os.path.join(RAW, 'text.json'))) if have('text.json') else {}
+    ids = sorted(ids - set(out))
+    if not ids: return
+    if os.path.exists(os.path.join(RAW, 'views.json')): os.remove(os.path.join(RAW, 'views.json'))   # counted for the old set of titles
     print('  entities needing text:', len(ids), flush=True)
     def one(c):
         v = ' '.join('wd:' + i for i in c)
@@ -201,7 +229,6 @@ def text():
  { ?f rdfs:label ?t FILTER(LANG(?t)="en") BIND("l" AS ?k) } UNION { ?f rdfs:label ?t FILTER(LANG(?t)="mul") BIND("m" AS ?k) }
  UNION { ?f skos:altLabel ?t FILTER(LANG(?t)="en") BIND("a" AS ?k) } UNION { ?f schema:description ?t FILTER(LANG(?t)="en") BIND("d" AS ?k) }
  UNION { ?w schema:about ?f ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?t BIND("w" AS ?k) } }''' % v)
-    out = {}
     for r in pmap(one, [ids[i:i + 700] for i in range(0, len(ids), 700)]):
         out.setdefault(r['f'], {}).setdefault(r['k'], []).append(r['t'])
     save('text.json', out)
@@ -236,7 +263,7 @@ def views():
 
 if __name__ == '__main__':
     os.makedirs(RAW, exist_ok=True)
-    steps = {**{n: (lambda n=n: core(n)) for n in CORE}, 'classes': classes, **{n: (lambda n=n: follow(n)) for n in FOLLOW}, 'cities': cities, 'countries': countries, 'text': text, 'views': views}
+    steps = {**{n: (lambda n=n: core(n)) for n in CORE}, 'classes': classes, **{n: (lambda n=n: follow(n)) for n in FOLLOW}, 'anage': anage, 'animals': animals, 'cities': cities, 'countries': countries, 'text': text, 'views': views}
     names = [a for a in sys.argv[1:] if not a.startswith('-')] or list(steps)
     for n in names:
         t = time.time(); print(n, flush=True); steps[n](); print(f'  {time.time()-t:.0f}s', flush=True)
